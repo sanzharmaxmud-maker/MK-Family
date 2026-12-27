@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "MK Family",
+      "hasCanvas": false,
+      "bodyTextLen": 272,
+      "bodyTextHash": "d0d4f72b7d5bd547702da36cb63759a2c51df5d3e783aa3a40eedd45d8c9b3d5",
+      "bodyTextPrefix": "MK Family Гид по 8 ресторанам Актобе Сәлем! Я гид MK Family. Нап",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "MK Family",
+      "hasCanvas": false,
+      "bodyTextLen": 272,
+      "bodyTextHash": "d0d4f72b7d5bd547702da36cb63759a2c51df5d3e783aa3a40eedd45d8c9b3d5",
+      "bodyTextPrefix": "MK Family Гид по 8 ресторанам Актобе Сәлем! Я гид MK Family. Нап",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
