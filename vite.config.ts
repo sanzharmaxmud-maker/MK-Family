@@ -119,9 +119,7 @@ export default defineConfig(({ command, isPreview }) => ({
     grokPwaPlugin(),
     tailwindcss(),
     tanstackStart(),
-    ...(command === "build" || isPreview
-      ? [nitro({ preset: "vercel", serverDir: "./server" })]
-      : []),
+    nitro({ serverDir: "./server" }),
     viteReact(),
   ],
 }));
