@@ -123,28 +123,41 @@ export const askGuide = createServerFn({ method: "POST" })
       },
     ];
 
-    const res = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "grok-4.5",
-        temperature: 0.3,
-        max_tokens: 700,
-        messages,
-      }),
-    });
-
-    if (!res.ok) {
-      return { ok: false as const, error: `Гид не ответил (${res.status}). Попробуйте ещё раз.` };
+    let res: Response;
+    try {
+      res = await fetch("https://api.x.ai/v1/responses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "grok-4.7",
+          input: messages,
+          max_output_tokens: 700,
+        }),
+      });
+    } catch (error) {
+      console.error("xAI network error:", error);
+      return { ok: false as const, error: "Не удалось связаться с ИИ. Попробуйте позже." };
     }
 
-    const body = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const text = body.choices?.[0]?.message?.content?.trim();
-    if (!text) return { ok: false as const, error: "Пустой ответ. Напишите ещё раз." };
+    const body = (await res.json().catch(() => null)) as {
+      error?: { message?: string; type?: string };
+      output?: { content?: { type?: string; text?: string }[] }[];
+    } | null;
+
+    if (!res.ok) {
+      console.error("xAI API error:", res.status, body?.error ?? body);
+      return {
+        ok: false as const,
+        error: `Ошибка ИИ (${res.status}). Проверьте настройки API или попробуйте позже.`,
+      };
+    }
+
+    const text = body?.output
+      ?.flatMap((item) => item.content ?? [])
+      .find((part) => part.type === "output_text" && part.text)?.text?.trim();
+    if (!text) return { ok: false as const, error: "ИИ вернул пустой ответ. Напишите ещё раз." };
     return { ok: true as const, text };
   });
