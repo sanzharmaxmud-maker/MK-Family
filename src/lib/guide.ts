@@ -104,60 +104,62 @@ export const askGuide = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (!data.message) return { ok: false as const, error: "Напишите, чего хочется." };
 
-    const apiKey = process.env.XAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return { ok: false as const, error: "Сейчас гид недоступен. Попробуйте чуть позже." };
+      return { ok: false as const, error: "Не настроен Gemini API. Добавьте GEMINI_API_KEY в Vercel." };
     }
 
     const context = pickContext(
       [data.message, ...data.history.map((h) => h.text)].join("\n"),
     );
-
-    const messages = [
-      { role: "system", content: SYSTEM },
-      {
-        role: "user",
-        content: `MENU\n${context}\n\nИстория:\n${data.history
-          .map((h) => `${h.role === "user" ? "Гость" : "Гид"}: ${h.text}`)
-          .join("\n")}\n\nГость: ${data.message}`,
-      },
-    ];
+    const transcript = data.history
+      .map((h) => `${h.role === "user" ? "Гость" : "Гид"}: ${h.text}`)
+      .join("\n");
 
     let res: Response;
     try {
-      res = await fetch("https://api.x.ai/v1/responses", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
+      res = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM }] },
+            contents: [{
+              role: "user",
+              parts: [{
+                text: `MENU\n${context}\n\nИстория:\n${transcript}\n\nГость: ${data.message}`,
+              }],
+            }],
+            generationConfig: { maxOutputTokens: 700, temperature: 0.7 },
+          }),
         },
-        body: JSON.stringify({
-          model: "grok-4.7",
-          input: messages,
-          max_output_tokens: 700,
-        }),
-      });
+      );
     } catch (error) {
-      console.error("xAI network error:", error);
+      console.error("Gemini network error:", error);
       return { ok: false as const, error: "Не удалось связаться с ИИ. Попробуйте позже." };
     }
 
     const body = (await res.json().catch(() => null)) as {
-      error?: { message?: string; type?: string };
-      output?: { content?: { type?: string; text?: string }[] }[];
+      error?: { message?: string; status?: string };
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
     } | null;
 
     if (!res.ok) {
-      console.error("xAI API error:", res.status, body?.error ?? body);
+      console.error("Gemini API error:", res.status, body?.error?.status ?? "unknown");
       return {
         ok: false as const,
-        error: `Ошибка ИИ (${res.status}). Проверьте настройки API или попробуйте позже.`,
+        error: `Ошибка Gemini API (${res.status}). Проверьте ключ и доступ к модели.`,
       };
     }
 
-    const text = body?.output
-      ?.flatMap((item) => item.content ?? [])
-      .find((part) => part.type === "output_text" && part.text)?.text?.trim();
+    const text = body?.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text ?? "")
+      .join("")
+      .trim();
     if (!text) return { ok: false as const, error: "ИИ вернул пустой ответ. Напишите ещё раз." };
     return { ok: true as const, text };
   });
