@@ -1,5 +1,4 @@
 import { defineEventHandler, getHeader, readBody, setResponseStatus } from "h3";
-import { waitUntil } from "@vercel/functions";
 import { generateGuideReply } from "../../../src/lib/guide-core.server";
 
 type WhatsAppMessage = {
@@ -83,7 +82,7 @@ export default defineEventHandler(async (event) => {
       typeof message.text?.body === "string",
   );
 
-  // Acknowledge quickly; Vercel keeps this background task alive with waitUntil.
+  // Process the message before acknowledging the webhook.
   const processing = Promise.all(
     textMessages.map(async (message) => {
       const from = message.from!;
@@ -102,7 +101,7 @@ export default defineEventHandler(async (event) => {
     }),
   );
 
-  waitUntil(processing);
+  await processing;
   setResponseStatus(event, 200);
   return { ok: true };
 });
