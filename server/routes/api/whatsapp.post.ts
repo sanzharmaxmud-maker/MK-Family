@@ -5,12 +5,14 @@ import { generateGuideReply } from "../../../src/lib/guide-core.server";
 type D360Message = {
   id?: string;
   from?: string;
-  from_user_id?: string;
   type?: string;
   text?: { body?: string };
 };
 
 type D360Webhook = {
+  // 360dialog Sandbox sends messages at the root level.
+  messages?: D360Message[];
+  // Also accept the WhatsApp Cloud API envelope for compatibility.
   entry?: Array<{
     changes?: Array<{
       value?: {
@@ -20,21 +22,7 @@ type D360Webhook = {
   }>;
 };
 
-async function sendD360Text(
-  recipient: string,
-  body: string,
-  apiKey: string,
-  isBsuid: boolean,
-) {
-  const payload = {
-    messaging_product: "whatsapp",
-    ...(isBsuid
-      ? { recipient }
-      : { recipient_type: "individual", to: recipient }),
-    type: "text",
-    text: { preview_url: false, body: body.slice(0, 4000) },
-  };
-
+async function sendD360Text(recipient: string, body: string, apiKey: string) {
   const response = await fetch(
     "https://waba-sandbox.360dialog.io/v1/messages",
     {
@@ -43,7 +31,11 @@ async function sendD360Text(
         "Content-Type": "application/json",
         "D360-API-KEY": apiKey,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        to: recipient,
+        type: "text",
+        text: { body: body.slice(0, 4000) },
+      }),
       signal: AbortSignal.timeout(12_000),
     },
   );
@@ -73,20 +65,17 @@ export default defineEventHandler(async (event) => {
     return { ok: false, error: "Invalid JSON" };
   }
 
-  const incoming: D360Message[] = [];
+  const incoming: D360Message[] = [...(payload.messages ?? [])];
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
-      for (const message of change.value?.messages ?? []) {
-        incoming.push(message);
-      }
+      incoming.push(...(change.value?.messages ?? []));
     }
   }
 
   const textMessages = incoming.filter(
     (message) =>
       message.type === "text" &&
-      (typeof message.from === "string" ||
-        typeof message.from_user_id === "string") &&
+      typeof message.from === "string" &&
       typeof message.text?.body === "string",
   );
 
@@ -95,7 +84,6 @@ export default defineEventHandler(async (event) => {
     textMessages: textMessages.length,
   });
 
-  // Status notifications contain no messages; acknowledge them normally.
   if (textMessages.length === 0) {
     setResponseStatus(event, 200);
     return { ok: true, accepted: true, ignored: incoming.length > 0 };
@@ -110,18 +98,11 @@ export default defineEventHandler(async (event) => {
 
   const processing = Promise.all(
     textMessages.map(async (message) => {
-      const isBsuid = typeof message.from_user_id === "string";
-      const recipient = (isBsuid ? message.from_user_id : message.from)?.trim();
+      const recipient = message.from?.trim();
       const userText = message.text?.body?.trim().slice(0, 800);
-
       if (!recipient || !userText) return;
 
       try {
-        console.info("[360dialog] generating guide reply", {
-          messageId: message.id,
-          recipientType: isBsuid ? "bsuid" : "phone",
-        });
-
         const answer = await generateGuideReply({
           message: userText,
           history: [],
@@ -129,8 +110,7 @@ export default defineEventHandler(async (event) => {
         const reply = answer.ok
           ? answer.text
           : "Извините, сейчас не удалось получить ответ от гида. Попробуйте ещё раз чуть позже.";
-
-        await sendD360Text(recipient, reply, apiKey, isBsuid);
+        await sendD360Text(recipient, reply, apiKey);
       } catch (error) {
         console.error("[360dialog] message processing failed", {
           messageId: message.id,
@@ -140,7 +120,6 @@ export default defineEventHandler(async (event) => {
     }),
   );
 
-  // Return HTTP 200 quickly; Vercel keeps the background task alive.
   if (process.env.VERCEL) {
     waitUntil(processing);
   } else {
