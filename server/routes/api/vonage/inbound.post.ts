@@ -90,7 +90,7 @@ export default defineEventHandler(async (event) => {
     return { ok: true, ignored: true };
   }
 
-  const from = payload.from.replace(/\\D/g, "");
+  const from = payload.from.replace(/\D/g, "");
   const message = payload.text.trim().slice(0, 800);
   if (!from || !message) {
     console.warn("[vonage] inbound event ignored: empty sender or text");
