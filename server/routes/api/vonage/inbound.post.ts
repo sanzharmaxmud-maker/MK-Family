@@ -1,6 +1,5 @@
 import { Buffer } from "node:buffer";
 import { defineEventHandler, readBody, setResponseStatus } from "h3";
-import { waitUntil } from "@vercel/functions";
 import { generateGuideReply } from "../../../../src/lib/guide-core.server";
 
 type VonageInbound = {
@@ -84,7 +83,7 @@ export default defineEventHandler(async (event) => {
     }
   })();
 
-  waitUntil(processing);
+  await processing;
   setResponseStatus(event, 200);
   return { ok: true };
 });
