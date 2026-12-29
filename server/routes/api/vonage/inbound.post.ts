@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
     return { ok: true, ignored: true };
   }
 
-  const from = payload.from.replace(/^\\+/, "").trim();
+  const from = (payload.from.startsWith("+") ? payload.from.slice(1) : payload.from).trim();
   const message = payload.text.trim().slice(0, 800);
   if (!from || !message) {
     setResponseStatus(event, 200);
