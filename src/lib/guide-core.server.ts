@@ -134,6 +134,7 @@ export async function generateGuideReply(data: {
             }],
             generationConfig: { maxOutputTokens: 700, temperature: 0.7 },
           }),
+          signal: AbortSignal.timeout(20_000),
         },
       );
     } catch (error) {
