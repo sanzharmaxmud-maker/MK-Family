@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { waitUntil } from "@vercel/functions";
 import { defineEventHandler, readBody, setResponseStatus } from "h3";
 import { generateGuideReply } from "../../../../src/lib/guide-core.server";
 
@@ -40,6 +41,7 @@ async function sendVonageWhatsAppText(to: string, text: string) {
       message_type: "text",
       text: text.slice(0, 3000),
     }),
+    signal: AbortSignal.timeout(12_000),
   });
 
   const detail = await response.text().catch(() => "");
@@ -88,7 +90,7 @@ export default defineEventHandler(async (event) => {
     return { ok: true, ignored: true };
   }
 
-  const from = (payload.from.startsWith("+") ? payload.from.slice(1) : payload.from).trim();
+  const from = payload.from.replace(/\\D/g, "");
   const message = payload.text.trim().slice(0, 800);
   if (!from || !message) {
     console.warn("[vonage] inbound event ignored: empty sender or text");
@@ -96,28 +98,38 @@ export default defineEventHandler(async (event) => {
     return { ok: true, ignored: true };
   }
 
-  try {
-    console.info("[vonage] generating AI reply", { messageUuid: payload.message_uuid });
-    const answer = await generateGuideReply({ message, history: [] });
-    console.info("[vonage] AI reply generated", {
-      messageUuid: payload.message_uuid,
-      ok: answer.ok,
-      replyLength: answer.ok ? answer.text.length : 0,
-    });
+  const processing = (async () => {
+    try {
+      console.info("[vonage] generating AI reply", { messageUuid: payload.message_uuid });
+      const answer = await generateGuideReply({ message, history: [] });
+      console.info("[vonage] AI reply generated", {
+        messageUuid: payload.message_uuid,
+        ok: answer.ok,
+        replyLength: answer.ok ? answer.text.length : 0,
+        error: answer.ok ? undefined : answer.error,
+      });
 
-    const reply = answer.ok
-      ? answer.text
-      : "Не получилось подготовить ответ. Попробуйте написать немного позже.";
+      const reply = answer.ok
+        ? answer.text
+        : "Извините, сейчас не удалось получить ответ от гида. Попробуйте ещё раз чуть позже.";
 
-    await sendVonageWhatsAppText(from, reply);
-    console.info("[vonage] inbound message processed", { messageUuid: payload.message_uuid });
-  } catch (error) {
-    console.error("[vonage] inbound processing failed", {
-      messageUuid: payload.message_uuid,
-      error: error instanceof Error ? error.message : String(error),
-    });
+      await sendVonageWhatsAppText(from, reply);
+      console.info("[vonage] inbound message processed", { messageUuid: payload.message_uuid });
+    } catch (error) {
+      console.error("[vonage] inbound processing failed", {
+        messageUuid: payload.message_uuid,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  })();
+
+  // Acknowledge Vonage immediately; finish the AI call in the function's background lifetime.
+  if (process.env.VERCEL) {
+    waitUntil(processing);
+  } else {
+    await processing;
   }
 
   setResponseStatus(event, 200);
-  return { ok: true };
+  return { ok: true, accepted: true };
 });
