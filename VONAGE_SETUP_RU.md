@@ -4,8 +4,8 @@
 
 В Messages API Sandbox укажите и сохраните:
 
-- Inbound (HTTP POST): `https://mk-family-dtad-oys61v7hw-sanzharmaxmud-maker.vercel.app/api/vonage/inbound`
-- Status (HTTP POST): `https://mk-family-dtad-oys61v7hw-sanzharmaxmud-maker.vercel.app/api/vonage/status`
+- Inbound (HTTP POST): `https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/inbound`
+- Status (HTTP POST): `https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/status`
 
 ## Переменные Vercel
 
