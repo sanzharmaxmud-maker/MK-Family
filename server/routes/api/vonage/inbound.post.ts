@@ -17,6 +17,11 @@ async function sendVonageWhatsAppText(to: string, text: string) {
   const sender = process.env.VONAGE_WHATSAPP_FROM?.trim();
 
   if (!apiKey || !apiSecret || !sender) {
+    console.error("[vonage] missing configuration", {
+      hasApiKey: Boolean(apiKey),
+      hasApiSecret: Boolean(apiSecret),
+      hasSender: Boolean(sender),
+    });
     throw new Error("Vonage credentials or sandbox sender are not configured");
   }
 
@@ -37,29 +42,48 @@ async function sendVonageWhatsAppText(to: string, text: string) {
     }),
   });
 
+  const detail = await response.text().catch(() => "");
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("[vonage] send failed:", response.status, detail.slice(0, 400));
+    console.error("[vonage] send failed", {
+      status: response.status,
+      detail: detail.slice(0, 500),
+    });
     throw new Error(`Vonage send failed with HTTP ${response.status}`);
   }
+
+  console.info("[vonage] send accepted", {
+    status: response.status,
+    response: detail.slice(0, 300),
+  });
 }
 
 export default defineEventHandler(async (event) => {
+  console.info("[vonage] inbound request received");
+
   let payload: VonageInbound;
   try {
     payload = await readBody<VonageInbound>(event);
-  } catch {
+  } catch (error) {
+    console.error("[vonage] invalid inbound JSON", error);
     setResponseStatus(event, 400);
     return { ok: false, error: "Invalid JSON" };
   }
 
+  console.info("[vonage] inbound payload shape", {
+    channel: payload?.channel,
+    messageType: payload?.message_type,
+    hasFrom: typeof payload?.from === "string",
+    hasText: typeof payload?.text === "string",
+    messageUuid: payload?.message_uuid,
+  });
+
   if (
-    payload.channel !== "whatsapp" ||
-    payload.message_type !== "text" ||
-    typeof payload.from !== "string" ||
-    typeof payload.text !== "string"
+    payload?.channel !== "whatsapp" ||
+    payload?.message_type !== "text" ||
+    typeof payload?.from !== "string" ||
+    typeof payload?.text !== "string"
   ) {
-    // Acknowledge unsupported events so Vonage does not retry them.
+    console.warn("[vonage] inbound event ignored: unsupported payload");
     setResponseStatus(event, 200);
     return { ok: true, ignored: true };
   }
@@ -67,23 +91,33 @@ export default defineEventHandler(async (event) => {
   const from = (payload.from.startsWith("+") ? payload.from.slice(1) : payload.from).trim();
   const message = payload.text.trim().slice(0, 800);
   if (!from || !message) {
+    console.warn("[vonage] inbound event ignored: empty sender or text");
     setResponseStatus(event, 200);
     return { ok: true, ignored: true };
   }
 
-  const processing = (async () => {
-    try {
-      const answer = await generateGuideReply({ message, history: [] });
-      const reply = answer.ok
-        ? answer.text
-        : "Не получилось подготовить ответ. Попробуйте написать немного позже.";
-      await sendVonageWhatsAppText(from, reply);
-    } catch (error) {
-      console.error("[vonage] inbound processing failed:", error);
-    }
-  })();
+  try {
+    console.info("[vonage] generating AI reply", { messageUuid: payload.message_uuid });
+    const answer = await generateGuideReply({ message, history: [] });
+    console.info("[vonage] AI reply generated", {
+      messageUuid: payload.message_uuid,
+      ok: answer.ok,
+      replyLength: answer.ok ? answer.text.length : 0,
+    });
 
-  await processing;
+    const reply = answer.ok
+      ? answer.text
+      : "Не получилось подготовить ответ. Попробуйте написать немного позже.";
+
+    await sendVonageWhatsAppText(from, reply);
+    console.info("[vonage] inbound message processed", { messageUuid: payload.message_uuid });
+  } catch (error) {
+    console.error("[vonage] inbound processing failed", {
+      messageUuid: payload.message_uuid,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
   setResponseStatus(event, 200);
   return { ok: true };
 });
