@@ -1,6 +1,6 @@
 import { waitUntil } from "@vercel/functions";
 import { defineEventHandler, readBody, setResponseStatus } from "h3";
-import { generateGuideReply } from "../../../../src/lib/guide-core.server";
+import { generateGuideReply } from "../../../src/lib/guide-core.server";
 
 type D360Message = {
   id?: string;
