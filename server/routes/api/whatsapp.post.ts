@@ -32,6 +32,8 @@ async function sendD360Text(recipient: string, body: string, apiKey: string) {
         "D360-API-KEY": apiKey,
       },
       body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
         to: recipient,
         type: "text",
         text: { body: body.slice(0, 4000) },
