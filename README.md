@@ -1,96 +1,96 @@
 # MK Family
 
-MK Family is a web-based AI guide with a chat interface and an optional WhatsApp integration through the Vonage Messages API.
+**MK Family** — веб-проект с ИИ-помощником и чатом на сайте. Также предусмотрена интеграция с WhatsApp через Vonage Messages API.
 
-**Live website:** https://mk-family-sanzharmaxmud-maker.vercel.app  
-**Repository:** https://github.com/sanzharmaxmud-maker/MK-Family
+**Сайт:** https://mk-family-sanzharmaxmud-maker.vercel.app  
+**Репозиторий GitHub:** https://github.com/sanzharmaxmud-maker/MK-Family
 
-## Features
+## Возможности
 
-- AI-powered chat on the website.
-- Gemini API integration for AI responses.
-- WhatsApp message handling through the Vonage Messages API Sandbox.
-- Server-side API routes for inbound WhatsApp messages and delivery-status callbacks.
-- Deployable on Vercel.
+- Чат с ИИ-помощником на сайте.
+- Генерация ответов с помощью Google Gemini.
+- Интеграция с WhatsApp через Vonage Messages API Sandbox.
+- Серверные маршруты для получения входящих сообщений WhatsApp и статусов доставки.
+- Размещение проекта на платформе Vercel.
 
-## Technology
+## Используемые технологии
 
-- React 19 and TypeScript
-- Vite and TanStack Start/Router
+- React 19 и TypeScript
+- Vite и TanStack Start/Router
 - Tailwind CSS
 - Google Gemini API
 - Vonage Messages API
 - Vercel Functions
 
-## Run locally
+## Запуск проекта на компьютере
 
-1. Install Node.js (a current LTS release is recommended).
-2. Clone the repository:
+1. Установите Node.js (рекомендуется актуальная LTS-версия).
+2. Склонируйте репозиторий:
 
    ```bash
    git clone https://github.com/sanzharmaxmud-maker/MK-Family.git
    cd MK-Family
    ```
 
-3. Install dependencies:
+3. Установите зависимости:
 
    ```bash
    npm install
    ```
 
-4. Add the required environment variables to your local environment or Vercel project settings. Never commit real credentials.
+4. Настройте необходимые переменные окружения локально или в настройках проекта Vercel. Не публикуйте настоящие ключи и секреты.
 
-5. Start the development server:
+5. Запустите проект:
 
    ```bash
    npm run dev
    ```
 
-## Environment variables
+## Переменные окружения
 
-Configure these values in Vercel Project Settings → Environment Variables (or in a local, untracked environment file):
+Добавьте эти переменные в Vercel: **Project Settings → Environment Variables**.
 
-| Variable | Purpose |
+| Переменная | Назначение |
 | --- | --- |
-| `GEMINI_API_KEY` | API key used for Gemini AI responses |
-| `VONAGE_API_KEY` | Vonage API key |
-| `VONAGE_API_SECRET` | Vonage API secret |
-| `VONAGE_WHATSAPP_FROM` | WhatsApp sender configured for the Vonage integration |
+| `GEMINI_API_KEY` | Ключ API для работы Google Gemini |
+| `VONAGE_API_KEY` | API-ключ Vonage |
+| `VONAGE_API_SECRET` | Секретный ключ Vonage |
+| `VONAGE_WHATSAPP_FROM` | Номер отправителя WhatsApp, настроенный для интеграции |
 
-Do not publish API keys, API secrets, access tokens, or private configuration files.
+**Важно:** никогда не публикуйте API-ключи, секреты, токены доступа и файлы с конфиденциальными настройками.
 
-## Vonage WhatsApp Sandbox
+## Подключение WhatsApp через Vonage Sandbox
 
-For Sandbox testing, configure the Vonage Sandbox inbound webhook to:
+В настройках Vonage WhatsApp Sandbox укажите адрес входящего вебхука:
 
 ```text
 https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/inbound
 ```
 
-Configure the delivery-status webhook to:
+Адрес вебхука для статусов доставки:
 
 ```text
 https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/status
 ```
 
-The WhatsApp Sandbox requires the test user's WhatsApp account to join the Sandbox before messaging it. Sandbox availability and message restrictions are controlled by Vonage.
+Перед тестированием пользователь должен подключить свой WhatsApp к Sandbox по инструкции Vonage. Доступность и ограничения Sandbox определяются Vonage.
 
-## Useful scripts
+## Полезные команды
 
-| Command | Description |
+| Команда | Назначение |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Build the app and run database migrations |
-| `npm run typecheck` | Run TypeScript checks |
-| `npm test` | Run the test suite |
-| `npm run lint` | Run ESLint |
+| `npm run dev` | Запуск проекта в режиме разработки |
+| `npm run build` | Сборка проекта и запуск миграций базы данных |
+| `npm run typecheck` | Проверка TypeScript |
+| `npm test` | Запуск тестов |
+| `npm run lint` | Проверка кода ESLint |
 
-## Deployment
+## Публикация проекта
 
-The project is configured for deployment on Vercel. Connect this GitHub repository to a Vercel project, configure the environment variables in the Vercel dashboard, and deploy the `main` branch.
+Проект настроен для размещения на Vercel. Подключите этот GitHub-репозиторий к проекту Vercel, добавьте переменные окружения в панели управления и выполните развёртывание ветки `main`.
 
-## Security
+## Безопасность
 
-- Keep all credentials in environment variables.
-- Never put API secrets in frontend code or commit them to Git.
-- If a credential is ever committed or exposed, rotate it with the provider.
+- Храните все секреты только в переменных окружения.
+- Не добавляйте API-ключи и секреты в клиентский код или Git.
+- Если секретный ключ случайно стал публичным, замените его в панели соответствующего сервиса.
