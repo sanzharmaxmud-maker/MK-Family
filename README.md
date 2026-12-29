@@ -1,6 +1,6 @@
 # MK Family
 
-**MK Family** — веб-проект с ИИ-помощником и чатом на сайте. Также предусмотрена интеграция с WhatsApp через Vonage Messages API.
+**MK Family** — веб-проект с ИИ-помощником и чатом на сайте. Для демонстрации WhatsApp используется официальная бесплатная тестовая среда 360dialog Sandbox.
 
 **Сайт:** https://mk-family-sanzharmaxmud-maker.vercel.app  
 **Репозиторий GitHub:** https://github.com/sanzharmaxmud-maker/MK-Family
@@ -9,8 +9,8 @@
 
 - Чат с ИИ-помощником на сайте.
 - Генерация ответов с помощью Google Gemini.
-- Интеграция с WhatsApp через Vonage Messages API Sandbox.
-- Серверные маршруты для получения входящих сообщений WhatsApp и статусов доставки.
+- Интеграция WhatsApp через 360dialog Sandbox.
+- Получение входящих сообщений и отправка ответов через серверные маршруты.
 - Размещение проекта на платформе Vercel.
 
 ## Используемые технологии
@@ -19,7 +19,7 @@
 - Vite и TanStack Start/Router
 - Tailwind CSS
 - Google Gemini API
-- Vonage Messages API
+- 360dialog WhatsApp Sandbox API
 - Vercel Functions
 
 ## Запуск проекта на компьютере
@@ -38,8 +38,7 @@
    npm install
    ```
 
-4. Настройте необходимые переменные окружения локально или в настройках проекта Vercel. Не публикуйте настоящие ключи и секреты.
-
+4. Настройте переменные окружения локально или в настройках проекта Vercel. Не публикуйте настоящие ключи и секреты.
 5. Запустите проект:
 
    ```bash
@@ -48,32 +47,42 @@
 
 ## Переменные окружения
 
-Добавьте эти переменные в Vercel: **Project Settings → Environment Variables**.
+В Vercel откройте **Project Settings → Environment Variables** и добавьте:
 
 | Переменная | Назначение |
 | --- | --- |
 | `GEMINI_API_KEY` | Ключ API для работы Google Gemini |
-| `VONAGE_API_KEY` | API-ключ Vonage |
-| `VONAGE_API_SECRET` | Секретный ключ Vonage |
-| `VONAGE_WHATSAPP_FROM` | Номер отправителя WhatsApp, настроенный для интеграции |
+| `D360_API_KEY` | Персональный API-ключ 360dialog Sandbox |
 
-**Важно:** никогда не публикуйте API-ключи, секреты, токены доступа и файлы с конфиденциальными настройками.
+После добавления или изменения переменных запустите новый Production Deployment.
 
-## Подключение WhatsApp через Vonage Sandbox
+## Подключение WhatsApp через 360dialog Sandbox
 
-В настройках Vonage WhatsApp Sandbox укажите адрес входящего вебхука:
+1. Со своего WhatsApp отправьте слово `START` на [номер 360dialog Sandbox](https://wa.me/551146733492?text=START). Ключ придёт ответным сообщением.
+2. Сохраните полученный ключ в Vercel как `D360_API_KEY`. Не отправляйте его в чат и не добавляйте в GitHub.
+3. После успешного Production Deployment установите webhook командой, заменив `YOUR_API_KEY` на свой ключ:
 
-```text
-https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/inbound
-```
+   ```bash
+   curl --request POST \
+     --url https://waba-sandbox.360dialog.io/v1/configs/webhook \
+     --header 'Content-Type: application/json' \
+     --header 'D360-API-KEY: YOUR_API_KEY' \
+     --data '{"url":"https://mk-family-sanzharmaxmud-maker.vercel.app/api/whatsapp"}'
+   ```
 
-Адрес вебхука для статусов доставки:
+4. Отправьте любое текстовое сообщение на номер Sandbox: [открыть WhatsApp](https://wa.me/551146733492).
+5. Проверьте логи Vercel. В ответ должен прийти текст от MK Гида.
 
-```text
-https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/status
-```
+**Webhook URL:** `https://mk-family-sanzharmaxmud-maker.vercel.app/api/whatsapp`
 
-Перед тестированием пользователь должен подключить свой WhatsApp к Sandbox по инструкции Vonage. Доступность и ограничения Sandbox определяются Vonage.
+### Ограничения Sandbox
+
+- Бесплатная тестовая среда ограничена **25 запросами к API отправки сообщений**. Даже отклонённые запросы расходуют лимит.
+- Ключ привязан только к вашему WhatsApp-аккаунту; отправлять сообщения можно только на него.
+- Sandbox предназначен для тестирования и демонстрации, а не для публичного запуска.
+- Поддерживаются входящие текстовые сообщения; история диалога между отдельными сообщениями WhatsApp пока не сохраняется.
+
+Официальная инструкция: https://docs.360dialog.com/docs/get-started/sandbox
 
 ## Полезные команды
 
@@ -87,10 +96,10 @@ https://mk-family-sanzharmaxmud-maker.vercel.app/api/vonage/status
 
 ## Публикация проекта
 
-Проект настроен для размещения на Vercel. Подключите этот GitHub-репозиторий к проекту Vercel, добавьте переменные окружения в панели управления и выполните развёртывание ветки `main`.
+Проект размещается на Vercel. Подключите GitHub-репозиторий, добавьте переменные окружения и выполните развёртывание ветки `main`.
 
 ## Безопасность
 
-- Храните все секреты только в переменных окружения.
-- Не добавляйте API-ключи и секреты в клиентский код или Git.
-- Если секретный ключ случайно стал публичным, замените его в панели соответствующего сервиса.
+- Храните API-ключи только в переменных окружения.
+- Не добавляйте ключи и секреты в клиентский код или Git.
+- Если ключ случайно стал публичным, замените его в панели соответствующего сервиса.
